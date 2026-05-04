@@ -1,7 +1,7 @@
 {
   "name": "ask-user-question-plus",
   "version": "1.0.2",
-  "description": "A TUI-style MCP server for asking user questions via a web interface.",
+  "description": "Fork of AskUserQuestionPlus: Streamable HTTP MCP to ask users questions in the browser—no forced session timeout, AUQP_JSON_BODY_LIMIT on POST /mcp, hardened tool payloads.",
   "type": "module",
   "main": "dist/index.js",
   "bin": {
@@ -27,11 +27,11 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/JoJoJotarou/AskUserQuestionPlus.git"
+    "url": "git+https://github.com/anderson-prfilho/BetterAskUserQuestionPlus.git"
   },
-  "homepage": "https://github.com/JoJoJotarou/AskUserQuestionPlus#readme",
+  "homepage": "https://github.com/anderson-prfilho/BetterAskUserQuestionPlus#readme",
   "bugs": {
-    "url": "https://github.com/JoJoJotarou/AskUserQuestionPlus/issues"
+    "url": "https://github.com/anderson-prfilho/BetterAskUserQuestionPlus/issues"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.0.1",

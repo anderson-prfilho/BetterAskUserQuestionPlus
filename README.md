@@ -5,6 +5,10 @@
 
 A MCP server (Streamable HTTP) for asking user questions via a web interface, inspired by the Claude Code AskUserQuestion Tool.
 
+> **Fork** — Continuação de [AskUserQuestionPlus](https://github.com/JoJoJotarou/AskUserQuestionPlus) com mudanças de produto e documentação: **sem timeout forçado** na sessão do questionário; **limite configurável** do corpo JSON em `POST /mcp` via `AUQP_JSON_BODY_LIMIT` (padrão 50mb, útil para prompts grandes ou muitas opções); **validação e sanitização** do payload da ferramenta; e README em **português (Brasil)** e inglês. **Issues e pull requests:** [neste repositório](https://github.com/anderson-prfilho/BetterAskUserQuestionPlus).
+>
+> *This fork: no forced session timeout, configurable JSON body limit on MCP `POST /mcp`, safer tool payloads, pt-BR + EN docs—use **this repo** for issues and PRs.*
+
 > 🌟 Supports Claude Code, Codex, and Gemini CLI!
 
 ![Interface Screenshot](./assets/screenshot.png)
@@ -173,7 +177,7 @@ gemini mcp add AskUserQuestionPlus http://localhost:3456/mcp -s user --transport
 ### Clonar o repositório
 
 ```bash
-git clone https://github.com/JoJoJotarou/AskUserQuestionPlus.git && cd AskUserQuestionPlus
+git clone https://github.com/anderson-prfilho/BetterAskUserQuestionPlus.git && cd BetterAskUserQuestionPlus
 ```
 
 ### Instalar dependências
@@ -211,7 +215,7 @@ ask-user-question-plus/
 
 ## 🤝 Contribuição
 
-Abra [Issues](https://github.com/JoJoJotarou/AskUserQuestionPlus/issues) ou envie Pull Requests.
+Abra [Issues neste fork](https://github.com/anderson-prfilho/BetterAskUserQuestionPlus/issues) ou envie pull requests. Bugs e melhorias do **upstream** podem ser reportados em [JoJoJotarou/AskUserQuestionPlus](https://github.com/JoJoJotarou/AskUserQuestionPlus/issues).
 
 ## 📄 Licença
 
@@ -219,6 +223,7 @@ Abra [Issues](https://github.com/JoJoJotarou/AskUserQuestionPlus/issues) ou envi
 
 ## 🔗 Links relacionados
 
+- [Projeto upstream (AskUserQuestionPlus)](https://github.com/JoJoJotarou/AskUserQuestionPlus)
 - [Model Context Protocol](https://modelcontextprotocol.io/)
 - [Codex Support for streamable HTTP MCP](https://github.com/openai/codex/pull/4317)
 
@@ -380,7 +385,7 @@ gemini mcp add AskUserQuestionPlus http://localhost:3456/mcp -s user --transport
 ### Clone
 
 ```bash
-git clone https://github.com/JoJoJotarou/AskUserQuestionPlus.git && cd AskUserQuestionPlus
+git clone https://github.com/anderson-prfilho/BetterAskUserQuestionPlus.git && cd BetterAskUserQuestionPlus
 ```
 
 ### Install Dependencies
@@ -404,7 +409,7 @@ npm run build
 
 ## 🤝 Contribution
 
-Contributions are welcome! Please submit [Issues](https://github.com/JoJoJotarou/AskUserQuestionPlus/issues) or Pull Requests.
+Contributions are welcome! Open [issues on this fork](https://github.com/anderson-prfilho/BetterAskUserQuestionPlus/issues) or pull requests. For **upstream-only** changes, use [JoJoJotarou/AskUserQuestionPlus](https://github.com/JoJoJotarou/AskUserQuestionPlus/issues).
 
 ## 📄 License
 
@@ -412,5 +417,6 @@ Contributions are welcome! Please submit [Issues](https://github.com/JoJoJotarou
 
 ## 🔗 Related Links
 
+- [Upstream AskUserQuestionPlus](https://github.com/JoJoJotarou/AskUserQuestionPlus)
 - [Model Context Protocol](https://modelcontextprotocol.io/)
 - [Codex Support for streamable HTTP MCP](https://github.com/openai/codex/pull/4317)
