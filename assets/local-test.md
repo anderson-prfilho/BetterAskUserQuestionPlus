@@ -13,116 +13,116 @@
    ```json
    [
      {
-       "header": "咖啡偏好",
+       "header": "Preferência de café",
        "id": "q1",
-       "text": "您更喜欢哪种咖啡来提神？",
+       "text": "Qual café você prefere para se manter alerta?",
        "type": "single",
        "multiSelect": false,
        "options": [
          {
-           "label": "意式浓缩",
+           "label": "Espresso",
            "value": "espresso",
-           "description": "浓郁香醇，快速提神"
+           "description": "Intenso e aromático, efeito rápido"
          },
          {
-           "label": "美式咖啡",
+           "label": "Café americano",
            "value": "americano",
-           "description": "口感柔和，适合长时间饮用"
+           "description": "Mais suave, bom para beber por mais tempo"
          },
          {
-           "label": "拿铁/卡布奇诺",
+           "label": "Latte / cappuccino",
            "value": "latte",
-           "description": "奶香浓郁，口感丝滑"
+           "description": "Cremoso, com bastante leite"
          },
          {
-           "label": "冷萃咖啡",
+           "label": "Cold brew",
            "value": "cold_brew",
-           "description": "清爽顺滑，酸度更低"
+           "description": "Refrescante, menos acidez"
          },
          {
-           "label": "不喝咖啡",
+           "label": "Não bebo café",
            "value": "no_coffee",
-           "description": "用茶或其他方式提神"
+           "description": "Chá ou outra forma de se manter alerta"
          }
        ]
      },
      {
-       "header": "音乐品味",
+       "header": "Música para programar",
        "id": "q2",
-       "text": "编程时您喜欢听什么类型的音乐？（可多选）",
+       "text": "Que tipo de música você gosta de ouvir ao programar? (múltipla escolha)",
        "type": "multiple",
        "multiSelect": true,
        "options": [
          {
-           "label": "电子/环境音乐",
+           "label": "Eletrônica / ambiente",
            "value": "electronic",
-           "description": "节奏稳定，有助专注",
+           "description": "Ritmo estável, ajuda a focar",
            "recommended": true
          },
          {
-           "label": "古典音乐",
+           "label": "Clássica",
            "value": "classical",
-           "description": "优雅宁静，激发灵感"
+           "description": "Calma, boa para concentração"
          },
          {
-           "label": "爵士乐",
+           "label": "Jazz",
            "value": "jazz",
-           "description": "轻松随性，创造氛围"
+           "description": "Descontraída, cria atmosfera"
          },
          {
-           "label": "摇滚/流行",
+           "label": "Rock / pop",
            "value": "rock_pop",
-           "description": "节奏感强，提升能量"
+           "description": "Mais energia e ritmo"
          },
          {
            "label": "Lo-fi Hip Hop",
            "value": "lofi",
-           "description": "放松舒缓，适合深度工作"
+           "description": "Relaxante, boa para trabalho profundo"
          },
          {
-           "label": "白噪音/自然音",
+           "label": "Ruído branco / sons da natureza",
            "value": "ambient",
-           "description": "屏蔽干扰，保持专注"
+           "description": "Reduz distrações e mantém o foco"
          },
          {
-           "label": "完全安静",
+           "label": "Silêncio total",
            "value": "silence",
-           "description": "不需要任何背景声音"
+           "description": "Sem som de fundo"
          }
        ]
      },
      {
-       "header": "工作空间",
+       "header": "Ambiente de trabalho",
        "id": "q3",
-       "text": "您理想的编程工作环境是？",
+       "text": "Qual é o ambiente ideal para você programar?",
        "type": "single",
        "multiSelect": false,
        "options": [
          {
-           "label": "家中书房",
+           "label": "Escritório em casa",
            "value": "home_office",
-           "description": "私密舒适，完全掌控环境",
+           "description": "Privado, confortável, você controla tudo",
            "recommended": true
          },
          {
-           "label": "咖啡厅",
+           "label": "Cafeteria",
            "value": "cafe",
-           "description": "环境音营造专注氛围"
+           "description": "Barulho ambiente pode ajudar a focar"
          },
          {
-           "label": "共享办公空间",
+           "label": "Coworking",
            "value": "coworking",
-           "description": "社交与专注的平衡"
+           "description": "Equilíbrio entre social e foco"
          },
          {
-           "label": "公司办公室",
+           "label": "Escritório da empresa",
            "value": "office",
-           "description": "团队协作方便"
+           "description": "Fácil para trabalhar em equipe"
          },
          {
-           "label": "户外/移动",
+           "label": "Ao ar livre / em movimento",
            "value": "outdoor",
-           "description": "灵活自由，随处可工作"
+           "description": "Flexível, trabalhe de onde estiver"
          }
        ]
      }

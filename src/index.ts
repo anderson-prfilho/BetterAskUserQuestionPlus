@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import "dotenv/config"; // Load .env file
-import express from "express";
+import express, { type Request, type Response, type NextFunction } from "express";
 import { WebSocketServer } from "ws";
 import { createServer } from "http";
 import path from "path";
@@ -10,15 +10,19 @@ import { MCPServerService } from "./mcp-server.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
+/** Limite do body JSON (MCP + tools/call). Padrão do express.json é 100kb e trunca/quebra payloads grandes. */
+function resolveJsonBodyLimit(): string {
+  const raw = process.env.AUQP_JSON_BODY_LIMIT?.trim();
+  return raw && raw.length > 0 ? raw : "50mb";
+}
+
 // --- Configuration ---
 interface Config {
   PORT: number;
-  TIMEOUT: number;
 }
 
 const DEFAULT_CONFIG: Config = {
   PORT: 3456,
-  TIMEOUT: 600000, // 10 minutes
 };
 
 /**
@@ -43,17 +47,6 @@ function parseConfig(): Config {
     }
   }
 
-  if (process.env.TIMEOUT) {
-    const timeout = parseInt(process.env.TIMEOUT, 10);
-    if (!isNaN(timeout) && timeout > 0) {
-      config.TIMEOUT = timeout;
-    } else {
-      console.error(
-        `[Config] Invalid TIMEOUT environment variable: ${process.env.TIMEOUT}`
-      );
-    }
-  }
-
   // 3. Command line arguments (override environment variables)
   const args = process.argv.slice(2);
   for (const arg of args) {
@@ -63,13 +56,6 @@ function parseConfig(): Config {
         config.PORT = port;
       } else {
         console.error(`[Config] Invalid --port argument: ${arg}`);
-      }
-    } else if (arg.startsWith("--timeout=")) {
-      const timeout = parseInt(arg.split("=")[1], 10);
-      if (!isNaN(timeout) && timeout > 0) {
-        config.TIMEOUT = timeout;
-      } else {
-        console.error(`[Config] Invalid --timeout argument: ${arg}`);
       }
     }
   }
@@ -85,15 +71,14 @@ async function main() {
     const config = parseConfig();
     console.error(`[Main] Configuration:`);
     console.error(`[Main] - Port: ${config.PORT}`);
-    console.error(
-      `[Main] - Timeout: ${config.TIMEOUT}ms (${config.TIMEOUT / 1000}s)`
-    );
 
     // Create Express app
     const app = express();
+    const jsonBodyLimit = resolveJsonBodyLimit();
+    console.error(`[Main] express.json body limit: ${jsonBodyLimit}`);
 
-    // Middleware
-    app.use(express.json());
+    // Middleware — limite alto para tools/call com muitas opções / textos longos (ETL, SQL, etc.)
+    app.use(express.json({ limit: jsonBodyLimit }));
     app.use(express.static(path.join(__dirname, "../public")));
 
     // Health check endpoint
@@ -115,7 +100,7 @@ async function main() {
     });
 
     // Initialize services
-    const wsService = new WebSocketService(wss, config.TIMEOUT, config.PORT);
+    const wsService = new WebSocketService(wss, config.PORT);
     const mcpService = new MCPServerService(wsService);
 
     // MCP routes
@@ -144,6 +129,66 @@ async function main() {
         id: null,
       });
     });
+
+    // Erros de parse do body em /mcp: devolver JSON-RPC (evita HTML do Express quebrando o cliente MCP)
+    app.use(
+      (
+        err: unknown,
+        req: Request,
+        res: Response,
+        next: NextFunction
+      ): void => {
+        if (req.path !== "/mcp") {
+          next(err);
+          return;
+        }
+        const anyErr = err as {
+          type?: string;
+          status?: number;
+          statusCode?: number;
+          message?: string;
+        };
+        const isParse =
+          anyErr.type === "entity.parse.failed" ||
+          err instanceof SyntaxError ||
+          (anyErr.status === 400 &&
+            typeof anyErr.message === "string" &&
+            /JSON|Unexpected token|parse|position/i.test(anyErr.message));
+        if (isParse) {
+          console.error("[Main] MCP body JSON parse error:", anyErr.message);
+          res.status(400).json({
+            jsonrpc: "2.0",
+            error: {
+              code: -32700,
+              message: "Parse error: invalid JSON body",
+              data: anyErr.message ?? String(err),
+            },
+            id: null,
+          });
+          return;
+        }
+        const status = anyErr.statusCode ?? anyErr.status;
+        const msg = String(anyErr.message ?? err);
+        const tooLarge =
+          anyErr.type === "entity.too.large" ||
+          status === 413 ||
+          /request entity too large/i.test(msg);
+        if (tooLarge) {
+          console.error("[Main] MCP body too large:", msg);
+          res.status(413).json({
+            jsonrpc: "2.0",
+            error: {
+              code: -32700,
+              message: `Body exceeds limit (${jsonBodyLimit}). Set AUQP_JSON_BODY_LIMIT (e.g. 80mb).`,
+              data: anyErr.message,
+            },
+            id: null,
+          });
+          return;
+        }
+        next(err);
+      }
+    );
 
     // Start server
     server.listen(config.PORT, () => {

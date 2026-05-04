@@ -5,6 +5,64 @@ import { v4 as uuidv4 } from "uuid";
 import { z } from "zod";
 import { WebSocketService } from "./ws-service.js";
 
+/** Remove BOM, C0 controls, Unicode line/paragraph separators; cap length (ETL / SQL longos). */
+function sanitizeToolString(s: unknown, maxLen: number): string {
+  if (s == null) return "";
+  let t = String(s).replace(/^\uFEFF/, "");
+  t = t.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, " ");
+  t = t.replace(/\u2028|\u2029/g, " ");
+  if (t.length > maxLen) {
+    return t.slice(0, maxLen) + "…";
+  }
+  return t;
+}
+
+function sanitizeQuestionsPayload(questions: any[]): any[] {
+  const M = {
+    id: 200,
+    header: 12,
+    text: 80_000,
+    value: 2000,
+    label: 8000,
+    desc: 40_000,
+  };
+  return questions.map((q) => ({
+    ...q,
+    id: sanitizeToolString(q.id, M.id),
+    header: sanitizeToolString(q.header, M.header),
+    text: sanitizeToolString(q.text, M.text),
+    type: q.type,
+    options: Array.isArray(q.options)
+      ? q.options.map((o: any) => {
+          const row: Record<string, unknown> = {
+            value: sanitizeToolString(o.value, M.value),
+            label: sanitizeToolString(o.label, M.label),
+          };
+          if (o.description != null && o.description !== "") {
+            row.description = sanitizeToolString(o.description, M.desc);
+          }
+          if (o.recommended === true || o.recommended === "true" || o.recommended === 1) {
+            row.recommended = true;
+          } else if (
+            o.recommended === false ||
+            o.recommended === "false" ||
+            o.recommended === 0
+          ) {
+            row.recommended = false;
+          }
+          return row;
+        })
+      : [],
+  }));
+}
+
+const recommendedCoerce = z.preprocess((v) => {
+  if (v == null || v === "") return undefined;
+  if (v === true || v === "true" || v === 1 || v === "1") return true;
+  if (v === false || v === "false" || v === 0 || v === "0") return false;
+  return v;
+}, z.boolean().optional());
+
 export class MCPServerService {
   private wsService: WebSocketService;
 
@@ -35,7 +93,7 @@ export class MCPServerService {
       "ask_user_question_plus",
       {
         description:
-          "An MCP-based user interaction tool for asking structured questions and collecting feedback. It supports single-choice and multiple-choice questions, marking recommended options, and flexible numbers of questions and options. An 'Other' (custom input) option is automatically added to each question, making it suitable for complex configuration and decision-making workflows.",
+          "Ask structured questions via a web UI (single/multiple choice, optional recommended flag, free-text Other). JSON arguments must be valid UTF-8 JSON: escape double quotes inside strings; use boolean true/false for recommended (not strings). Long SQL or descriptions are supported; control characters are sanitized server-side.",
         inputSchema: {
           questions: z
             .array(
@@ -58,10 +116,9 @@ export class MCPServerService {
                         .string()
                         .optional()
                         .describe("Additional description for the option"),
-                      recommended: z
-                        .boolean()
-                        .optional()
-                        .describe("Whether this is a recommended option"),
+                      recommended: recommendedCoerce.describe(
+                        "Whether this is a recommended option (boolean; true/false strings are accepted)"
+                      ),
                     })
                   )
                   .describe(
@@ -98,10 +155,12 @@ export class MCPServerService {
         const sessionId = uuidv4();
         console.error("[MCP] Session created:", sessionId);
 
+        const safeQuestions = sanitizeQuestionsPayload(questions as any[]);
+
         try {
           const answer = await new Promise((resolve, reject) => {
             this.wsService
-              .createSession(sessionId, questions, resolve, reject)
+              .createSession(sessionId, safeQuestions, resolve, reject)
               .catch(reject);
           });
 

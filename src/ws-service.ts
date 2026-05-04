@@ -7,19 +7,16 @@ export interface SessionState {
   resolve: (result: any) => void;
   reject: (error: Error) => void;
   ws: WebSocket | null;
-  timeout: NodeJS.Timeout | null;
   createdAt: number;
 }
 
 export class WebSocketService {
   private wss: WebSocketServer;
   private sessions = new Map<string, SessionState>();
-  private sessionTimeoutMs: number;
   private port: number;
 
-  constructor(wss: WebSocketServer, sessionTimeoutMs = 600000, port = 3456) {
+  constructor(wss: WebSocketServer, port = 3456) {
     this.wss = wss;
-    this.sessionTimeoutMs = sessionTimeoutMs;
     this.port = port;
     this.setupWebSocket();
   }
@@ -54,16 +51,10 @@ export class WebSocketService {
     console.error("[WebSocket] Client connected:", sessionId);
     session.ws = ws;
 
-    // Clear connection timeout
-    if (session.timeout) {
-      clearTimeout(session.timeout);
-      session.timeout = null;
-    }
-
-    // Send session meta first so the client can start countdown when it receives NEW_QUESTION.
+    // Session meta (timeout desativado — sem limite de tempo na sessão)
     this.sendMessage(ws, {
       type: "SESSION_META",
-      payload: { timeoutMs: this.sessionTimeoutMs },
+      payload: { timeoutMs: null },
     });
 
     // Send questions to client
@@ -72,17 +63,6 @@ export class WebSocketService {
       payload: session.questions,
     });
     console.error("[WebSocket] Questions sent to client:", sessionId);
-
-    // Set response timeout
-    session.timeout = setTimeout(() => {
-      console.error("[WebSocket] Session timeout:", sessionId);
-      this.handleSessionError(
-        sessionId,
-        new Error(
-          `Timeout: No response within ${this.sessionTimeoutMs / 1000}s`
-        )
-      );
-    }, this.sessionTimeoutMs);
 
     // Handle messages
     ws.on("message", (rawMessage) => {
@@ -124,12 +104,6 @@ export class WebSocketService {
       );
 
       if (message.type === "SUBMIT_ANSWERS") {
-        // Clear timeout
-        if (session.timeout) {
-          clearTimeout(session.timeout);
-          session.timeout = null;
-        }
-
         // Resolve promise
         session.resolve(message.payload);
         console.error("[WebSocket] Answers submitted:", sessionId);
@@ -167,12 +141,6 @@ export class WebSocketService {
 
     console.error("[WebSocket] Session error:", sessionId, error.message);
 
-    // Clear timeout
-    if (session.timeout) {
-      clearTimeout(session.timeout);
-      session.timeout = null;
-    }
-
     // Send error message to client before closing
     if (session.ws && session.ws.readyState === WebSocket.OPEN) {
       try {
@@ -208,25 +176,8 @@ export class WebSocketService {
       resolve,
       reject,
       ws: null,
-      timeout: null,
       createdAt: Date.now(),
     };
-
-    // Set initial timeout (waiting for client connection)
-    session.timeout = setTimeout(() => {
-      console.error(
-        "[WebSocket] Session timeout (client not connected):",
-        sessionId
-      );
-      this.handleSessionError(
-        sessionId,
-        new Error(
-          `Timeout: Client not connected within ${
-            this.sessionTimeoutMs / 1000
-          }s`
-        )
-      );
-    }, this.sessionTimeoutMs);
 
     this.sessions.set(sessionId, session);
 

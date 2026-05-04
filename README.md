@@ -11,67 +11,68 @@ A MCP server (Streamable HTTP) for asking user questions via a web interface, in
 
 <div align="center">
 
-[**English**](#english) | [**中文**](#chinese)
+[**English**](#english) | [**Português (Brasil)**](#portugues-br)
 
 </div>
 
 ---
 
-<a id="chinese"></a>
+<a id="portugues-br"></a>
 
-## ✨ 特性
+## ✨ Recursos
 
-- **🎨 精美界面**：Claude Code AskUserQuestions 风格样式，支持暗/浅色主题适配
-- **⌨️ 全键盘操作**：支持方向键、Tab、Space、Enter 快捷键，操作流畅
-- **📊 丰富交互**：支持单选、多选、推荐选项标记以及自定义输入（Other）
-- **🔄 实时通信**：基于 WebSocket 的实时消息传递，响应迅速
-- **⏱️ 超时保护**：可配置会话超时时间（默认 10 分钟）
-- **📈 高度可扩展**：支持 1-20 个问题，每个问题选项数量不限
+- **🎨 Interface refinada**: estilo Claude Code AskUserQuestions, com temas claro e escuro.
+- **⌨️ Uso só com teclado**: setas, Tab, Space e Enter para navegação fluida.
+- **📊 Interação rica**: escolha única, múltipla escolha, opção recomendada e entrada personalizada (Other).
+- **🔄 Tempo real**: mensagens via WebSocket com resposta imediata.
+- **⏱️ Sessão**: sem timeout forçado; o usuário envia quando quiser.
+- **📈 Escalável**: de 1 a 20 perguntas, com quantidade ilimitada de opções por pergunta.
 
-## 🚀 部署
+## 🚀 Implantação
 
-### 启动参数
+### Parâmetros de inicialização
 
-| 参数               | 说明         | 默认值           | 示例               |
-| :----------------- | :----------- | :--------------- | :----------------- |
-| `--timeout=<毫秒>` | 会话超时时间 | 600000 (10 分钟) | `--timeout=300000` |
-| `--port=<端口>`    | 监听端口     | 3456             | `--port=8080`      |
+| Parâmetro          | Descrição     | Padrão           | Exemplo            |
+| :----------------- | :------------ | :--------------- | :----------------- |
+| `--port=<porta>`   | Porta         | 3456             | `--port=8080`      |
 
-### 前台运行
+Variável de ambiente (opcional): **`AUQP_JSON_BODY_LIMIT`** — tamanho máximo do corpo JSON no `POST /mcp` (padrão **`50mb`**). Aumente para SQL longo ou muitas opções.
+
+### Execução em primeiro plano
 
 ```bash
 npx ask-user-question-plus
 
-# 自定义端口和超时
-npx ask-user-question-plus -- --port=3456 --timeout=600000
+# Porta personalizada
+npx ask-user-question-plus -- --port=3456
 ```
 
-### 后台运行（推荐）
+### Execução em segundo plano (recomendado)
 
-#### 使用 pm2
+#### Com pm2
 
-> 需先安装 pm2: `npm install -g pm2`
+> Instale o pm2 antes: `npm install -g pm2`
 
 ```bash
 pm2 start "npx ask-user-question-plus" --name ask-user-question-plus-service
 
-# 带参数启动
-pm2 start "npx ask-user-question-plus -- --port=3456 --timeout=600000" --name ask-user-question-plus-service
+# Com parâmetros
+pm2 start "npx ask-user-question-plus -- --port=3456" --name ask-user-question-plus-service
 
-# 停止服务
+# Parar o serviço
 pm2 stop ask-user-question-plus-service
 
 # Windows
 pm2 start cmd --name ask-user-question-plus-service -- /c npx ask-user-question-plus
 ```
 
-#### 使用 Docker
+#### Com Docker
 
 ```bash
 docker compose up -d
 ```
 
-## ⚙️ 配置
+## ⚙️ Configuração
 
 ### Claude Code
 
@@ -81,14 +82,14 @@ claude mcp add -s user -t http AskUserQuestionPlus http://localhost:3456/mcp
 
 ### Codex
 
-在 `~/.codex/config.toml` 中添加配置：
+Adicione em `~/.codex/config.toml`:
 
 ```toml
 [mcp_servers.AskUserQuestionPlus]
 url = "http://localhost:3456/mcp/"
 ```
 
-或者使用命令行：
+Ou pela linha de comando:
 
 ```bash
 codex mcp add AskUserQuestionsPlus --url http://localhost:3456/mcp/
@@ -103,58 +104,58 @@ codex mcp add AskUserQuestionsPlus --url http://localhost:3456/mcp/
 gemini mcp add AskUserQuestionPlus http://localhost:3456/mcp -s user --transport http
 ```
 
-> ~~**⚠️ 注意**：如果遇到 `[Error: Unrecognized key(s) in object: 'type']` 错误 (参见 [issue #15449](https://github.com/google-gemini/gemini-cli/issues/15449))：~~
+> ~~**⚠️ Atenção**: se aparecer `[Error: Unrecognized key(s) in object: 'type']` (veja [issue #15449](https://github.com/google-gemini/gemini-cli/issues/15449)):~~
 >
-> - ~~请在 `~/.gemini/settings.json` 中删除 `type` 字段~~
-> - ~~或等待 gemini cli `v0.23.0` 发布~~
+> - ~~Remova o campo `type` em `~/.gemini/settings.json`.~~
+> - ~~Ou aguarde o gemini cli `v0.23.0`.~~
 
-## 🕹️ 使用方法
+## 🕹️ Uso
 
-### 基本流程
+### Fluxo básico
 
-1.  启动与 Claude Code/Codex/Gemini 的对话。
-2.  模型调用工具：例如 `使用 ask_user_question_plus 工具问我 3 个问题`。
-3.  浏览器自动打开问卷界面。
-4.  使用键盘（方向键、Space、Enter）或鼠标回答问题。
-5.  提交后浏览器标签页自动关闭，结果返回给模型。
+1. Inicie uma conversa com Claude Code, Codex ou Gemini.
+2. Peça ao modelo para usar a ferramenta, por exemplo: `use ask_user_question_plus to ask me 3 questions`.
+3. O navegador abre automaticamente o questionário.
+4. Responda com o teclado (setas, Space, Enter) ou com o mouse.
+5. Ao enviar, a aba fecha e as respostas voltam ao modelo.
 
-### 键盘快捷键
+### Atalhos de teclado
 
-| 快捷键             | 功能                      |
-| :----------------- | :------------------------ |
-| `↑` `↓`            | 在选项之间移动 / 滚动页面 |
-| `←` `→` / `Tab`    | 在不同问题标签页之间切换  |
-| `Space` / `Enter`  | 选中/取消选中当前选项     |
-| `Cmd/Ctrl + Enter` | 进入提交 Tab / 提交答案   |
+| Atalho             | Função                          |
+| :----------------- | :------------------------------ |
+| `↑` `↓`            | Mover entre opções / rolar      |
+| `←` `→` / `Tab`    | Trocar de aba de pergunta       |
+| `Space` / `Enter`  | Selecionar / desmarcar opção    |
+| `Cmd/Ctrl + Enter` | Aba Enviar / enviar respostas   |
 
-## 🔧 工具定义 (Tools)
+## 🔧 Definição da ferramenta (Tools)
 
 ### `ask_user_question_plus`
 
-**输入 Schema (Input):**
+**Schema de entrada (Input):**
 
 ```typescript
 {
   questions: [
     {
-      id: string;              // 问题唯一标识
-      header: string;          // 标签标题（推荐 ≤12 字符）
-      text: string;            // 问题正文
-      type: "single" | "multiple";  // 问题类型：单选或多选
+      id: string;              // identificador único da pergunta
+      header: string;          // título da aba (recomendado ≤12 caracteres)
+      text: string;            // texto da pergunta
+      type: "single" | "multiple";  // tipo: única ou múltipla escolha
       options: [
         {
-          value: string;        // 选项值
-          label: string;        // 选项显示文本
-          description?: string; // 选项描述（可选）
-          recommended?: boolean;// 是否标记为推荐（可选）
+          value: string;        // valor da opção
+          label: string;        // texto exibido
+          description?: string; // descrição (opcional)
+          recommended?: boolean;// marca como recomendada (opcional)
         }
       ]
     }
-  ]  // 限制：1-20 个问题
+  ]  // limite: 1–20 perguntas
 }
 ```
 
-**输出 Schema (Output):**
+**Schema de saída (Output):**
 
 ```typescript
 {
@@ -165,58 +166,58 @@ gemini mcp add AskUserQuestionPlus http://localhost:3456/mcp -s user --transport
 }
 ```
 
-> **💡 提示**：前端界面会自动为每个问题追加 "Other (自定义输入)" 选项。
+> **💡 Dica**: o front-end acrescenta automaticamente a opção "Other" (entrada personalizada) em cada pergunta.
 
-## 🛠️ 开发指南
+## 🛠️ Desenvolvimento
 
-### 克隆项目
+### Clonar o repositório
 
 ```bash
 git clone https://github.com/JoJoJotarou/AskUserQuestionPlus.git && cd AskUserQuestionPlus
 ```
 
-### 安装依赖
+### Instalar dependências
 
 ```bash
 npm install
 ```
 
-### 开发模式
+### Modo desenvolvimento
 
 ```bash
 npm run dev
 ```
 
-### 构建
+### Build
 
 ```bash
 npm run build
 # npm start
 ```
 
-### 目录结构
+### Estrutura de pastas
 
 ```
 ask-user-question-plus/
 ├── src/
-│   ├── index.ts           # 主入口文件
-│   ├── ws-service.ts      # WebSocket 服务逻辑
-│   └── mcp-server.ts      # MCP 服务器定义
+│   ├── index.ts           # ponto de entrada
+│   ├── ws-service.ts      # WebSocket
+│   └── mcp-server.ts      # servidor MCP
 ├── public/
-│   └── index.html         # 前端 Web 界面
-├── dist/                  # 编译输出
+│   └── index.html         # interface web
+├── dist/                  # saída da compilação
 └── package.json
 ```
 
-## 🤝 贡献
+## 🤝 Contribuição
 
-欢迎提交 [Issues](https://github.com/JoJoJotarou/AskUserQuestionPlus/issues) 或 Pull Requests 来改进这个项目。
+Abra [Issues](https://github.com/JoJoJotarou/AskUserQuestionPlus/issues) ou envie Pull Requests.
 
-## 📄 许可证
+## 📄 Licença
 
 [MIT License](LICENSE)
 
-## 🔗 相关链接
+## 🔗 Links relacionados
 
 - [Model Context Protocol](https://modelcontextprotocol.io/)
 - [Codex Support for streamable HTTP MCP](https://github.com/openai/codex/pull/4317)
@@ -231,25 +232,26 @@ ask-user-question-plus/
 - **⌨️ Full Keyboard Control**: Seamless navigation using Arrow keys, Tab, Space, and Enter.
 - **📊 Rich Interactions**: Supports single choice, multiple choice, recommended options, and custom input ("Other").
 - **🔄 Real-time Communication**: WebSocket-based messaging for instant feedback.
-- **⏱️ Timeout Protection**: Configurable session timeout (Default: 10 minutes).
+- **⏱️ Session duration**: No forced timeout; users can complete the form at their own pace.
 - **📈 Scalable**: Supports 1 to 20 questions with unlimited options per question.
 
 ## 🚀 Deployment
 
 ### Startup Parameters
 
-| Argument         | Description                     | Default          | Example            |
-| :--------------- | :------------------------------ | :--------------- | :----------------- |
-| `--timeout=<ms>` | Session timeout in milliseconds | 600000 (10 mins) | `--timeout=300000` |
-| `--port=<port>`  | Server port                     | 3456             | `--port=8080`      |
+| Argument        | Description   | Default | Example       |
+| :-------------- | :------------ | :------ | :------------ |
+| `--port=<port>` | Server port   | 3456    | `--port=8080` |
+
+Optional env: **`AUQP_JSON_BODY_LIMIT`** — max JSON body size for `POST /mcp` (MCP `tools/call` payloads). Default **`50mb`**. Increase for long SQL text or many/large option strings.
 
 ### Foreground
 
 ```bash
 npx ask-user-question-plus
 
-# Custom port and timeout
-npx ask-user-question-plus -- --port=3456 --timeout=600000
+# Custom port
+npx ask-user-question-plus -- --port=3456
 ```
 
 ### Background (Recommended)
@@ -262,13 +264,13 @@ npx ask-user-question-plus -- --port=3456 --timeout=600000
 pm2 start "npx ask-user-question-plus" --name ask-user-question-plus-service
 
 # With arguments
-pm2 start "npx ask-user-question-plus -- --port=3456 --timeout=600000" --name ask-user-question-plus-service
+pm2 start "npx ask-user-question-plus -- --port=3456" --name ask-user-question-plus-service
 
 # Stop service
 pm2 stop ask-user-question-plus-service
 
 # Windows
-pm2 start cmd --name ask-user-question-plus-service -- /c npx ask-user-question-plu
+pm2 start cmd --name ask-user-question-plus-service -- /c npx ask-user-question-plus
 ```
 
 #### Using Docker

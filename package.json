@@ -12,6 +12,7 @@
     "start": "node dist/index.js",
     "dev": "tsx src/index.ts",
     "test": "echo 'No tests yet' && exit 0",
+    "test:mcp-body": "node scripts/mcp-body-limit-selftest.mjs",
     "prepublishOnly": "npm run build"
   },
   "keywords": [

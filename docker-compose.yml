@@ -10,7 +10,6 @@ services:
     # Environment variables
     environment:
       - PORT=${PORT:-3456}
-      - TIMEOUT=${TIMEOUT:-600000}
       - NODE_ENV=production
 
     # Port mapping

@@ -345,9 +345,19 @@
 
       .recommended-tag {
         color: var(--green-color);
-        font-size: 12px;
-        margin-left: 8px;
-        font-style: italic;
+        font-size: 11px;
+        margin-left: 10px;
+        font-weight: 600;
+        font-style: normal;
+        padding: 2px 8px;
+        border-radius: 4px;
+        border: 1px solid var(--green-color);
+        background: rgba(47, 176, 122, 0.12);
+        flex-shrink: 0;
+      }
+
+      .option-item.option-recommended {
+        border-left: 3px solid var(--green-color);
       }
 
       /* Multi-select indicators */
@@ -605,10 +615,22 @@
       let countdownInterval = null;
       let countdownEndsAt = null;
       let hasReceivedQuestions = false;
+      /** Após envio bem-sucedido: não tentar reconectar o WebSocket */
+      let intentionalClose = false;
       let sessionId =
         new URLSearchParams(window.location.search).get("sessionId") ||
         "default";
       const isMac = /Mac|iPod|iPhone|iPad/.test(navigator.platform);
+
+      function escapeHtml(s) {
+        if (s == null || s === undefined) return "";
+        return String(s)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
 
       function formatMmSs(ms) {
         const totalSeconds = Math.max(0, Math.floor(ms / 1000));
@@ -654,17 +676,7 @@
 
       // --- WebSocket Logic ---
       function connectWS() {
-        // Robust WS URL construction
-        let wsHost = window.location.host;
-        // If running locally but port is inferred/different, force 3456 for WS as per backend config
-        if (
-          window.location.hostname === "localhost" ||
-          window.location.hostname === "127.0.0.1"
-        ) {
-          // Assuming backend is always 3456 based on src/index.ts
-          wsHost = `${window.location.hostname}:3456`;
-        }
-
+        const wsHost = window.location.host;
         const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
         const wsUrl = `${protocol}//${wsHost}/ws?sessionId=${sessionId}`;
 
@@ -692,6 +704,19 @@
           console.error("WS Message:", event.data);
           try {
             const message = JSON.parse(event.data);
+
+            if (message.type === "CLOSE") {
+              intentionalClose = true;
+              stopCountdown();
+              window.close();
+              setTimeout(() => {
+                if (document.visibilityState === "visible") {
+                  document.body.innerHTML =
+                    '<div style="color:var(--text-color);font-family:var(--font-family);display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;text-align:center;padding:24px;"><h1>Respostas enviadas</h1><p>Você pode fechar esta aba e voltar ao Cursor.</p></div>';
+                }
+              }, 200);
+              return;
+            }
 
             if (message.type === "SESSION_META" && message.payload) {
               sessionTimeoutMs =
@@ -735,6 +760,7 @@
 
         ws.onclose = () => {
           stopCountdown();
+          if (intentionalClose) return;
           document.getElementById(
             "session-info"
           ).textContent = `Disconnected. Reconnecting...`;
@@ -779,7 +805,9 @@
                 <div id="tab-${idx}" class="tab-item ${
             idx === activeQuestionIndex ? "active" : ""
           }" onclick="switchToQuestion(${idx})">
-                    <span class="tab-number">${idx + 1}.</span>${q.header}
+                    <span class="tab-number">${idx + 1}.</span>${escapeHtml(
+                      q.header
+                    )}
                 </div>
             `
         ).join("");
@@ -851,21 +879,23 @@
             return `
                     <div id="opt-${oIdx}" class="option-item ${
               isActiveOption ? "active" : ""
-            }" 
+            }${opt.recommended === true ? " option-recommended" : ""}" 
                          onclick="handleOptionClick(${activeQuestionIndex}, ${oIdx})">
                         <div class="option-indicator">${indicator}</div>
                         <div class="option-content">
                             <div class="option-label">
-                                ${opt.label}
+                                ${escapeHtml(opt.label)}
                                 ${
-                                  opt.recommended
-                                    ? '<span class="recommended-tag">(Recommended)</span>'
+                                  opt.recommended === true
+                                    ? '<span class="recommended-tag" aria-label="Opção recomendada">Recomendado</span>'
                                     : ""
                                 }
                             </div>
                             ${
                               opt.description
-                                ? `<div class="option-desc">${opt.description}</div>`
+                                ? `<div class="option-desc">${escapeHtml(
+                                    opt.description
+                                  )}</div>`
                                 : ""
                             }
                             
@@ -874,12 +904,9 @@
                             }">
                                 <input type="text" 
                                     class="other-input" 
-                                    id="input-${q.id}-${oIdx}"
+                                    data-qid="${escapeHtml(q.id)}"
                                     placeholder="Please specify..." 
-                                    value="${currentAnswer.otherText}"
-                                    oninput="updateOtherText('${
-                                      q.id
-                                    }', this.value)"
+                                    autocomplete="off"
                                     onclick="event.stopPropagation()">
                             </div>
                         </div>
@@ -891,7 +918,7 @@
         container.innerHTML = `
                 <div class="question-block">
                     <div class="question-header">
-                        <span class="q-text">${q.text}${
+                        <span class="q-text">${escapeHtml(q.text)}${
           q.type === "multiple"
             ? ' <span style="color:var(--dim-color); font-size:0.8em">(Multi-select)</span>'
             : ""
@@ -903,6 +930,13 @@
                 </div>
             `;
 
+        container.querySelectorAll(".other-input").forEach((el) => {
+          const qid = el.getAttribute("data-qid");
+          if (qid != null && answers[qid]) {
+            el.value = answers[qid].otherText || "";
+          }
+        });
+
         // Auto-scroll to active option
         const activeEl = document.getElementById(`opt-${activeOptionIndex}`);
         if (activeEl) {
@@ -912,9 +946,9 @@
         if (shouldFocusOther) {
           const opt = options[activeOptionIndex];
           if (opt.isOther) {
-            const inputEl = document.getElementById(
-              `input-${q.id}-${activeOptionIndex}`
-            );
+            const inputEl = Array.from(
+              container.querySelectorAll(".other-input")
+            ).find((el) => el.getAttribute("data-qid") === q.id);
             if (inputEl) {
               inputEl.focus();
               const len = inputEl.value.length;
@@ -942,13 +976,13 @@
                 { value: "other", label: "Other", isOther: true },
               ].find((o) => o.value === ans.value);
               if (opt) {
-                displayValue = opt.label;
+                displayValue = escapeHtml(opt.label);
                 if (opt.isOther) {
                   if (!ans.otherText.trim()) {
                     error = "Please provide custom input";
                     displayValue += ": [Empty]";
                   } else {
-                    displayValue += `: ${ans.otherText}`;
+                    displayValue += `: ${escapeHtml(ans.otherText)}`;
                   }
                 }
               }
@@ -963,14 +997,14 @@
                     ...q.options,
                     { value: "other", label: "Other", isOther: true },
                   ].find((o) => o.value === v);
-                  if (!opt) return v;
-                  let label = opt.label;
+                  if (!opt) return escapeHtml(String(v));
+                  let label = escapeHtml(opt.label);
                   if (opt.isOther) {
                     if (!ans.otherText.trim()) {
                       error = "Please provide custom input";
                       label += ": [Empty]";
                     } else {
-                      label += `: ${ans.otherText}`;
+                      label += `: ${escapeHtml(ans.otherText)}`;
                     }
                   }
                   return `<div class="review-answer-item">• ${label}</div>`;
@@ -985,11 +1019,17 @@
           }" 
                          onclick="switchToQuestion(${idx})" 
                          style="cursor:pointer">
-                        <div class="review-header">${q.header}</div>
-                        <div class="review-question">${q.text}</div>
+                        <div class="review-header">${escapeHtml(
+                          q.header
+                        )}</div>
+                        <div class="review-question">${escapeHtml(
+                          q.text
+                        )}</div>
                         ${
                           error
-                            ? `<div class="error-msg">⚠ ${error}</div>`
+                            ? `<div class="error-msg">⚠ ${escapeHtml(
+                                error
+                              )}</div>`
                             : `<div class="review-answer">${displayValue}</div>`
                         }
                     </div>
@@ -1147,16 +1187,8 @@
           );
 
           const submitBtn = document.getElementById("submit-all");
-          submitBtn.textContent = "SUBMITTING...";
+          submitBtn.textContent = "ENVIANDO...";
           submitBtn.disabled = true;
-
-          setTimeout(() => {
-            alert("Submitted successfully! Closing...");
-            submitBtn.textContent = "DONE";
-            window.close();
-            document.body.innerHTML =
-              '<div style="color:var(--text-color); font-family:var(--font-family); display:flex; flex-direction:column; align-items:center; justify-content:center; height:100vh;"><h1>Answers Submitted</h1><p>You can now return to Claude Code CLI and close this tab.</p></div>';
-          }, 500);
         } else {
           switchToQuestion(QUESTIONS_DATA.length);
         }
@@ -1235,6 +1267,15 @@
           e.preventDefault();
           toggleSelection(activeQuestionIndex, activeOptionIndex);
           return;
+        }
+      });
+
+      document.addEventListener("input", (ev) => {
+        const t = ev.target;
+        if (!t || !t.classList || !t.classList.contains("other-input")) return;
+        const qid = t.getAttribute("data-qid");
+        if (qid != null && answers[qid]) {
+          updateOtherText(qid, t.value);
         }
       });
 
