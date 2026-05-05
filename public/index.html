@@ -617,6 +617,8 @@
       let hasReceivedQuestions = false;
       /** Após envio bem-sucedido: não tentar reconectar o WebSocket */
       let intentionalClose = false;
+      /** True quando o usuário concluiu o submit (impede beforeunload de avisar CLIENT_CLOSING). */
+      let submitted = false;
       let sessionId =
         new URLSearchParams(window.location.search).get("sessionId") ||
         "default";
@@ -1179,6 +1181,7 @@
         if (isReview) {
           if (!validateAll()) return;
 
+          submitted = true;
           ws.send(
             JSON.stringify({
               type: "SUBMIT_ANSWERS",
@@ -1193,6 +1196,21 @@
           switchToQuestion(QUESTIONS_DATA.length);
         }
       }
+
+      // Sinaliza ao backend que o usuário fechou a aba sem submeter, para que
+      // o tool MCP no agente seja rejeitado imediatamente em vez de aguardar
+      // eternamente. Best-effort: alguns navegadores podem ignorar sends
+      // durante beforeunload — o backend também trata via ws.on("close").
+      window.addEventListener("beforeunload", () => {
+        try {
+          if (submitted || intentionalClose) return;
+          if (!ws || ws.readyState !== WebSocket.OPEN) return;
+          intentionalClose = true;
+          ws.send(JSON.stringify({ type: "CLIENT_CLOSING" }));
+        } catch (_) {
+          /* best-effort */
+        }
+      });
 
       document
         .getElementById("submit-all")

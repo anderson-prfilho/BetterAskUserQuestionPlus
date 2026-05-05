@@ -8,16 +8,48 @@ export interface SessionState {
   reject: (error: Error) => void;
   ws: WebSocket | null;
   createdAt: number;
+  /** Marcado true após SUBMIT_ANSWERS chegar do cliente (evita rejeição em race com ws.close). */
+  submitted: boolean;
+  /** Timer opcional de wall-clock; null quando AUQP_SESSION_TIMEOUT_MS=0 (default). */
+  timeoutTimer: NodeJS.Timeout | null;
+}
+
+/**
+ * Lê o teto de tempo de uma sessão (em ms). 0 ou inválido => sem timeout (comportamento legado).
+ * Aceita "0", "30000", "30s", "5m" via simples sufixo s/m.
+ */
+function resolveSessionTimeoutMs(): number {
+  const raw = process.env.AUQP_SESSION_TIMEOUT_MS?.trim();
+  if (!raw) return 0;
+  const m = /^(\d+)\s*(ms|s|m)?$/i.exec(raw);
+  if (!m) return 0;
+  const n = Number(m[1]);
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  const unit = (m[2] ?? "ms").toLowerCase();
+  if (unit === "s") return n * 1000;
+  if (unit === "m") return n * 60_000;
+  return n;
 }
 
 export class WebSocketService {
   private wss: WebSocketServer;
   private sessions = new Map<string, SessionState>();
   private port: number;
+  private sessionTimeoutMs: number;
 
   constructor(wss: WebSocketServer, port = 3456) {
     this.wss = wss;
     this.port = port;
+    this.sessionTimeoutMs = resolveSessionTimeoutMs();
+    if (this.sessionTimeoutMs > 0) {
+      console.error(
+        `[WebSocket] Session timeout enabled: ${this.sessionTimeoutMs}ms`
+      );
+    } else {
+      console.error(
+        "[WebSocket] Session timeout disabled (AUQP_SESSION_TIMEOUT_MS unset/0)"
+      );
+    }
     this.setupWebSocket();
   }
 
@@ -51,10 +83,12 @@ export class WebSocketService {
     console.error("[WebSocket] Client connected:", sessionId);
     session.ws = ws;
 
-    // Session meta (timeout desativado — sem limite de tempo na sessão)
+    // Session meta — envia o timeout REAL configurado (null = sem limite, default).
     this.sendMessage(ws, {
       type: "SESSION_META",
-      payload: { timeoutMs: null },
+      payload: {
+        timeoutMs: this.sessionTimeoutMs > 0 ? this.sessionTimeoutMs : null,
+      },
     });
 
     // Send questions to client
@@ -69,9 +103,32 @@ export class WebSocketService {
       this.handleMessage(sessionId, rawMessage);
     });
 
-    // Handle disconnect
+    // Handle disconnect — se ainda há sessão pendente sem submit, rejeitar Promise
+    // (anteriormente apenas logava: tool ficava "Running" eternamente quando o
+    // usuário fechava a aba sem responder).
     ws.on("close", () => {
-      console.error("[WebSocket] Client disconnected:", sessionId);
+      const current = this.sessions.get(sessionId);
+      if (!current) {
+        console.error("[WebSocket] Client disconnected (cleaned):", sessionId);
+        return;
+      }
+      if (current.submitted) {
+        console.error(
+          "[WebSocket] Client disconnected after submit:",
+          sessionId
+        );
+        return;
+      }
+      const ageMs = Date.now() - current.createdAt;
+      console.error(
+        `[WebSocket] Client disconnected without submit: ${sessionId} (age=${ageMs}ms, pending=${this.sessions.size}) — rejecting tool call`
+      );
+      this.handleSessionError(
+        sessionId,
+        new Error(
+          "User closed the question window without submitting answers"
+        )
+      );
     });
 
     // Handle errors
@@ -104,17 +161,41 @@ export class WebSocketService {
       );
 
       if (message.type === "SUBMIT_ANSWERS") {
-        // Resolve promise
+        // Marca antes de resolver/limpar para o handler ws.on("close") (que
+        // dispara em seguida quando o cliente roda window.close) saber que foi
+        // um encerramento legítimo e não rejeitar a Promise.
+        session.submitted = true;
+        if (session.timeoutTimer) {
+          clearTimeout(session.timeoutTimer);
+          session.timeoutTimer = null;
+        }
+
         session.resolve(message.payload);
-        console.error("[WebSocket] Answers submitted:", sessionId);
+        const ageMs = Date.now() - session.createdAt;
+        console.error(
+          `[WebSocket] Answers submitted: ${sessionId} (age=${ageMs}ms)`
+        );
 
         // Send close message
         if (session.ws && session.ws.readyState === WebSocket.OPEN) {
           this.sendMessage(session.ws, { type: "CLOSE" });
         }
 
-        // Cleanup session
         this.sessions.delete(sessionId);
+      } else if (message.type === "CLIENT_CLOSING") {
+        // Sinal explícito do frontend ao usuário fechar/recarregar a aba sem
+        // submeter (beforeunload). Rejeita imediatamente em vez de esperar o
+        // ws.on("close") — útil para feedback rápido ao agente Cursor.
+        console.error(
+          "[WebSocket] CLIENT_CLOSING received from client:",
+          sessionId
+        );
+        this.handleSessionError(
+          sessionId,
+          new Error(
+            "User closed the question window without submitting answers"
+          )
+        );
       } else if (message.type === "ERROR") {
         this.handleSessionError(
           sessionId,
@@ -139,7 +220,15 @@ export class WebSocketService {
     const session = this.sessions.get(sessionId);
     if (!session) return;
 
-    console.error("[WebSocket] Session error:", sessionId, error.message);
+    if (session.timeoutTimer) {
+      clearTimeout(session.timeoutTimer);
+      session.timeoutTimer = null;
+    }
+
+    const ageMs = Date.now() - session.createdAt;
+    console.error(
+      `[WebSocket] Session error: ${sessionId} (age=${ageMs}ms, pending_before=${this.sessions.size}) — ${error.message}`
+    );
 
     // Send error message to client before closing
     if (session.ws && session.ws.readyState === WebSocket.OPEN) {
@@ -154,10 +243,8 @@ export class WebSocketService {
       session.ws.close();
     }
 
-    // Reject promise - this will notify the MCP client (AI)
     session.reject(error);
 
-    // Cleanup session
     this.sessions.delete(sessionId);
   }
 
@@ -168,7 +255,11 @@ export class WebSocketService {
     resolve: (result: any) => void,
     reject: (error: Error) => void
   ): Promise<void> {
-    console.error("[WebSocket] Creating session:", sessionId);
+    console.error(
+      `[WebSocket] Creating session: ${sessionId} (pending=${
+        this.sessions.size + 1
+      })`
+    );
 
     const session: SessionState = {
       id: sessionId,
@@ -177,7 +268,28 @@ export class WebSocketService {
       reject,
       ws: null,
       createdAt: Date.now(),
+      submitted: false,
+      timeoutTimer: null,
     };
+
+    if (this.sessionTimeoutMs > 0) {
+      session.timeoutTimer = setTimeout(() => {
+        const live = this.sessions.get(sessionId);
+        if (!live || live.submitted) return;
+        const ageMs = Date.now() - live.createdAt;
+        console.error(
+          `[WebSocket] Session timeout: ${sessionId} after ${ageMs}ms (limit=${this.sessionTimeoutMs}ms)`
+        );
+        this.handleSessionError(
+          sessionId,
+          new Error(
+            `Session timed out after ${this.sessionTimeoutMs}ms without user response`
+          )
+        );
+      }, this.sessionTimeoutMs);
+      // Não bloquear o event loop só para manter a sessão viva.
+      session.timeoutTimer.unref?.();
+    }
 
     this.sessions.set(sessionId, session);
 
