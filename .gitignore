@@ -31,3 +31,4 @@ coverage/
 .gitnexus
 AGENTS.md
 .cursor/
+logs/

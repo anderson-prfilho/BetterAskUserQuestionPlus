@@ -62,10 +62,9 @@
         color: var(--text-color);
         font-family: var(--font-family);
         margin: 0;
-        padding: 24px;
+        padding: 8px;
         display: flex;
-        justify-content: center;
-        align-items: center;
+        flex-direction: column;
         line-height: 1.4;
         font-size: 16px;
         height: 100vh;
@@ -74,18 +73,16 @@
       }
 
       #app {
-        max-width: 1000px;
         width: 100%;
+        flex: 1;
+        min-height: 0;
         display: flex;
         flex-direction: column;
-        height: auto;
-        min-height: 80vh;
-        max-height: 80vh;
         border: 1px solid var(--border-color);
-        padding: 40px;
-        border-radius: 12px;
+        padding: 12px 16px;
+        border-radius: 8px;
         background: var(--surface-color);
-        box-shadow: 0 20px 50px var(--shadow-color), 0 0 20px var(--border-glow);
+        box-shadow: 0 8px 24px var(--shadow-color), 0 0 12px var(--border-glow);
         position: relative;
         transition: background 0.3s, border-color 0.3s, box-shadow 0.3s;
       }
@@ -111,9 +108,9 @@
       .header {
         color: var(--dim-color);
         font-size: 12px;
-        margin-bottom: 20px;
+        margin-bottom: 12px;
         border-bottom: 1px solid var(--border-color);
-        padding-bottom: 8px;
+        padding-bottom: 6px;
         display: flex;
         justify-content: space-between;
         align-items: center;
@@ -193,7 +190,7 @@
       /* Tabs Navigation */
       .tabs-container {
         display: flex;
-        margin-bottom: 30px;
+        margin-bottom: 16px;
         border-bottom: 1px solid var(--border-color);
         flex-shrink: 0;
         overflow-x: auto;
@@ -396,8 +393,8 @@
 
       /* Footer / Navigation Hints */
       .footer {
-        margin-top: 20px;
-        padding-top: 20px;
+        margin-top: 12px;
+        padding-top: 12px;
         border-top: 1px solid var(--border-color);
         flex-shrink: 0;
         display: flex;
@@ -489,6 +486,163 @@
         margin-top: 5px;
         display: flex;
         align-items: center;
+      }
+
+      /* --- Markdown content (inside .option-desc, .q-text-rich, .review-question, .review-answer) --- */
+      :root {
+        --md-code-bg: rgba(255, 255, 255, 0.04);
+        --md-code-border: #2a2a2a;
+        --md-code-text: #d8d8d8;
+        --md-inline-code-bg: rgba(188, 128, 255, 0.08);
+        --md-inline-code-text: var(--purple-color);
+        --md-blockquote-border: var(--purple-color);
+      }
+      [data-theme="light"] {
+        --md-code-bg: #f6f8fa;
+        --md-code-border: #d0d7de;
+        --md-code-text: #24292e;
+        --md-inline-code-bg: rgba(111, 66, 193, 0.08);
+        --md-inline-code-text: #6f42c1;
+        --md-blockquote-border: #6f42c1;
+      }
+
+      .md {
+        line-height: 1.55;
+      }
+      .md p {
+        margin: 0 0 8px 0;
+      }
+      .md p:last-child {
+        margin-bottom: 0;
+      }
+      .md h1,
+      .md h2,
+      .md h3,
+      .md h4,
+      .md h5,
+      .md h6 {
+        margin: 12px 0 6px;
+        font-weight: 700;
+        line-height: 1.3;
+      }
+      .md h1 {
+        font-size: 1.25em;
+      }
+      .md h2 {
+        font-size: 1.15em;
+      }
+      .md h3 {
+        font-size: 1.05em;
+      }
+      .md h4,
+      .md h5,
+      .md h6 {
+        font-size: 1em;
+      }
+      .md ul,
+      .md ol {
+        margin: 4px 0 8px 0;
+        padding-left: 22px;
+      }
+      .md li {
+        margin: 2px 0;
+      }
+      .md li > p {
+        margin: 0;
+      }
+      .md a {
+        color: var(--blue-color);
+        text-decoration: underline;
+      }
+      .md a:hover {
+        opacity: 0.85;
+      }
+      .md strong {
+        color: var(--text-color);
+        font-weight: 700;
+      }
+      .md em {
+        font-style: italic;
+      }
+      .md hr {
+        border: none;
+        border-top: 1px solid var(--border-color);
+        margin: 10px 0;
+      }
+      .md code {
+        background: var(--md-inline-code-bg);
+        color: var(--md-inline-code-text);
+        padding: 1px 6px;
+        border-radius: 3px;
+        font-size: 0.92em;
+        font-family: var(--font-family);
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+      .md pre {
+        background: var(--md-code-bg);
+        border: 1px solid var(--md-code-border);
+        color: var(--md-code-text);
+        border-radius: 6px;
+        padding: 10px 12px;
+        margin: 8px 0;
+        overflow-x: auto;
+        overflow-y: hidden;
+        max-width: 100%;
+        font-family: var(--font-family);
+        font-size: 0.9em;
+        line-height: 1.45;
+      }
+      .md pre code {
+        background: transparent;
+        color: inherit;
+        padding: 0;
+        border-radius: 0;
+        white-space: pre;
+        word-break: normal;
+        font-size: inherit;
+      }
+      .md pre::-webkit-scrollbar {
+        height: 8px;
+      }
+      .md pre::-webkit-scrollbar-thumb {
+        background: #444;
+        border-radius: 4px;
+      }
+      [data-theme="light"] .md pre::-webkit-scrollbar-thumb {
+        background: #ccc;
+      }
+      .md blockquote {
+        margin: 6px 0;
+        padding: 4px 12px;
+        border-left: 3px solid var(--md-blockquote-border);
+        color: var(--dim-color);
+        background: rgba(128, 128, 128, 0.04);
+        border-radius: 0 4px 4px 0;
+      }
+      .md table {
+        border-collapse: collapse;
+        margin: 8px 0;
+        max-width: 100%;
+        display: block;
+        overflow-x: auto;
+      }
+      .md th,
+      .md td {
+        border: 1px solid var(--border-color);
+        padding: 4px 8px;
+        text-align: left;
+      }
+      .md th {
+        background: rgba(128, 128, 128, 0.08);
+        font-weight: 700;
+      }
+      /* Quando o markdown ocupa o slot da pergunta principal, mantém peso de título e impede desalinhamento do header. */
+      .q-text.md > :first-child {
+        margin-top: 0;
+      }
+      .q-text.md > :last-child {
+        margin-bottom: 0;
       }
 
       /* Custom Scrollbar for container */
@@ -602,6 +756,11 @@
       </div>
     </div>
 
+    <!-- Markdown rendering (offline, served from node_modules via /vendor/*).
+         marked: parser. DOMPurify: HTML sanitizer (XSS guard for <script>, javascript:, on*). -->
+    <script src="/vendor/marked.umd.js"></script>
+    <script src="/vendor/purify.min.js"></script>
+
     <script>
       // --- State ---
       let QUESTIONS_DATA = [];
@@ -632,6 +791,71 @@
           .replace(/>/g, "&gt;")
           .replace(/"/g, "&quot;")
           .replace(/'/g, "&#39;");
+      }
+
+      /**
+       * Auto-detecta marcadores comuns de Markdown — code blocks, inline code, bold/italic,
+       * headers (###), listas, blockquotes, links e quebras de linha relevantes.
+       * Mantém compat com strings simples: se nada disso aparece, sequer chamamos o parser.
+       */
+      const MD_MARKERS_RE =
+        /```|~~~|(^|[^`])`[^`\n]+?`|\*\*[^*\n]+\*\*|__[^_\n]+__|(^|\n)\s{0,3}#{1,6}\s|(^|\n)\s{0,3}[-*+]\s|(^|\n)\s{0,3}\d+[.)]\s|(^|\n)\s{0,3}>\s|\[[^\]\n]+\]\([^)\n]+\)|\n[ \t]*\n/;
+
+      function looksLikeMarkdown(s) {
+        if (!s || typeof s !== "string") return false;
+        if (s.indexOf("\n") !== -1) return true;
+        return MD_MARKERS_RE.test(s);
+      }
+
+      let _markedReady = false;
+      function configureMarkedOnce() {
+        if (_markedReady) return;
+        if (typeof window.marked === "undefined") return;
+        // GFM (tabelas, fenced code, autolinks) + breaks (\n simples como <br>) — bom para SQL multilinha.
+        try {
+          window.marked.setOptions({
+            gfm: true,
+            breaks: true,
+            // Não geramos IDs em headers (evita colisões entre múltiplas perguntas).
+            headerIds: false,
+            mangle: false,
+          });
+          _markedReady = true;
+        } catch (e) {
+          console.error("[Markdown] marked.setOptions failed:", e);
+        }
+      }
+
+      /**
+       * Renderiza texto: parseia como Markdown se houver marcadores, sanitiza com DOMPurify,
+       * caso contrário cai no escapeHtml() tradicional. Sempre retorna string segura para innerHTML.
+       */
+      function renderRichText(input) {
+        if (input == null) return "";
+        const s = String(input);
+        if (!s) return "";
+        const mdAvailable =
+          typeof window.marked !== "undefined" &&
+          typeof window.DOMPurify !== "undefined";
+        if (!mdAvailable || !looksLikeMarkdown(s)) {
+          return escapeHtml(s);
+        }
+        configureMarkedOnce();
+        try {
+          const rawHtml = window.marked.parse(s);
+          // ADD_ATTR: target/rel para abrir links em nova aba sem perder a sessão.
+          // FORBID_TAGS/ATTR: blindagem extra contra scripts/handlers e tags que poderiam
+          // quebrar o layout, ainda que o default do DOMPurify já bloqueie a maioria.
+          return window.DOMPurify.sanitize(rawHtml, {
+            USE_PROFILES: { html: true },
+            ADD_ATTR: ["target", "rel"],
+            FORBID_TAGS: ["style", "iframe", "form", "object", "embed", "meta"],
+            FORBID_ATTR: ["style", "onerror", "onload", "onclick"],
+          });
+        } catch (e) {
+          console.error("[Markdown] render failed, falling back:", e);
+          return escapeHtml(s);
+        }
       }
 
       function formatMmSs(ms) {
@@ -878,6 +1102,12 @@
 
             const showOtherInput = opt.isOther && isSelected;
 
+            const descHtml = opt.description
+              ? `<div class="option-desc md">${renderRichText(
+                  opt.description
+                )}</div>`
+              : "";
+
             return `
                     <div id="opt-${oIdx}" class="option-item ${
               isActiveOption ? "active" : ""
@@ -893,13 +1123,7 @@
                                     : ""
                                 }
                             </div>
-                            ${
-                              opt.description
-                                ? `<div class="option-desc">${escapeHtml(
-                                    opt.description
-                                  )}</div>`
-                                : ""
-                            }
+                            ${descHtml}
                             
                             <div class="other-input-wrapper ${
                               showOtherInput ? "visible" : ""
@@ -917,14 +1141,19 @@
           })
           .join("");
 
+        const qTextIsMd = looksLikeMarkdown(q.text);
+        const qTextHtml = renderRichText(q.text);
+        const multiBadge =
+          q.type === "multiple"
+            ? ' <span style="color:var(--dim-color); font-size:0.8em">(Multi-select)</span>'
+            : "";
+
         container.innerHTML = `
                 <div class="question-block">
                     <div class="question-header">
-                        <span class="q-text">${escapeHtml(q.text)}${
-          q.type === "multiple"
-            ? ' <span style="color:var(--dim-color); font-size:0.8em">(Multi-select)</span>'
-            : ""
-        }</span>
+                        <span class="q-text${
+                          qTextIsMd ? " md" : ""
+                        }">${qTextHtml}${multiBadge}</span>
                     </div>
                     <div class="options-list">
                         ${optionsHtml}
@@ -1015,6 +1244,11 @@
             }
           }
 
+          const qTextRich = renderRichText(q.text);
+          const qTextClass = looksLikeMarkdown(q.text)
+            ? "review-question md"
+            : "review-question";
+
           return `
                     <div id="review-item-${idx}" class="review-block ${
             isActive ? "active-review" : ""
@@ -1024,9 +1258,7 @@
                         <div class="review-header">${escapeHtml(
                           q.header
                         )}</div>
-                        <div class="review-question">${escapeHtml(
-                          q.text
-                        )}</div>
+                        <div class="${qTextClass}">${qTextRich}</div>
                         ${
                           error
                             ? `<div class="error-msg">⚠ ${escapeHtml(

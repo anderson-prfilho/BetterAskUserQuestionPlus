@@ -28,6 +28,7 @@ A MCP server (Streamable HTTP) for asking user questions via a web interface, in
 - **🎨 Interface refinada**: estilo Claude Code AskUserQuestions, com temas claro e escuro.
 - **⌨️ Uso só com teclado**: setas, Tab, Space e Enter para navegação fluida.
 - **📊 Interação rica**: escolha única, múltipla escolha, opção recomendada e entrada personalizada (Other).
+- **📝 Markdown nas opções**: o texto da pergunta e a `description` de cada opção aceitam Markdown (code blocks com fonte mono e scroll horizontal, listas, **negrito**, *itálico*, links, blockquotes, tabelas GFM). Auto-detecta marcadores; texto simples continua renderizando como antes. HTML é sanitizado com DOMPurify, sem necessidade de mudar o schema MCP.
 - **🔄 Tempo real**: mensagens via WebSocket com resposta imediata.
 - **⏱️ Sessão**: sem timeout forçado; o usuário envia quando quiser.
 - **📈 Escalável**: de 1 a 20 perguntas, com quantidade ilimitada de opções por pergunta.
@@ -172,6 +173,35 @@ gemini mcp add AskUserQuestionPlus http://localhost:3456/mcp -s user --transport
 
 > **💡 Dica**: o front-end acrescenta automaticamente a opção "Other" (entrada personalizada) em cada pergunta.
 
+#### 📝 Markdown em `text` e `option.description`
+
+O front-end detecta marcadores comuns de Markdown (cercas triplas de crase para code blocks, backticks para `inline code`, `**negrito**`, `__sublinhado__`, `# título`, `- lista`, `> citação`, `[link](url)`, quebras de linha) e renderiza com [marked](https://marked.js.org/) + [DOMPurify](https://github.com/cure53/DOMPurify). Quando nenhum marcador aparece, o texto é apenas escapado, como antes (compatibilidade total).
+
+Exemplo de payload com SQL em bloco de código:
+
+```json
+{
+  "questions": [
+    {
+      "id": "join_style",
+      "header": "JOIN",
+      "text": "Qual estilo de **JOIN / ON** adotar?",
+      "type": "single",
+      "options": [
+        {
+          "value": "multiline_and_aligned",
+          "label": "A) Multilinha + AND alinhado",
+          "description": "```sql\nINNER JOIN dbo.nfIngressos ing\n    ON  ing.opeCodigo  = ot.opeCodigo\n    AND ing.empCodigo  = ot.empCodigo\n    AND ing.sacCodigo  = ot.sacCodigo\n    AND ing.ingDocumento = ot.opetitDocumento\n```",
+          "recommended": true
+        }
+      ]
+    }
+  ]
+}
+```
+
+> **Segurança**: `<script>`, `<iframe>`, `style`, `onerror`/`onload`/`onclick` e URLs `javascript:` são sempre removidos pelo DOMPurify, mesmo dentro de blocos de código (que ficam em `<pre><code>`).
+
 ## 🛠️ Desenvolvimento
 
 ### Clonar o repositório
@@ -236,6 +266,7 @@ Abra [Issues neste fork](https://github.com/anderson-prfilho/BetterAskUserQuesti
 - **🎨 Beautiful Interface**: Replicates the Claude Code AskUserQuestions style with support for Dark/Light themes.
 - **⌨️ Full Keyboard Control**: Seamless navigation using Arrow keys, Tab, Space, and Enter.
 - **📊 Rich Interactions**: Supports single choice, multiple choice, recommended options, and custom input ("Other").
+- **📝 Markdown in options**: Question text and each option's `description` accept Markdown (fenced code blocks with mono font and horizontal scroll, lists, **bold**, *italic*, links, blockquotes, GFM tables). Auto-detected on common markers; plain strings keep rendering as before. Output HTML is sanitized with DOMPurify — no schema change required on the MCP side.
 - **🔄 Real-time Communication**: WebSocket-based messaging for instant feedback.
 - **⏱️ Session duration**: No forced timeout; users can complete the form at their own pace.
 - **📈 Scalable**: Supports 1 to 20 questions with unlimited options per question.
@@ -379,6 +410,35 @@ gemini mcp add AskUserQuestionPlus http://localhost:3456/mcp -s user --transport
 ```
 
 > **💡 Tip**: The "Other" (custom input) option is automatically added by the frontend.
+
+#### 📝 Markdown in `text` and `option.description`
+
+The frontend auto-detects common Markdown markers (triple-backtick fences for code blocks, backticks for `inline code`, `**bold**`, `__italic__`, `# heading`, `- list`, `> quote`, `[link](url)`, line breaks) and renders the text with [marked](https://marked.js.org/) + [DOMPurify](https://github.com/cure53/DOMPurify). When no markers are present, the string is just HTML-escaped, same as before (fully backward compatible).
+
+Example payload with a SQL code block:
+
+```json
+{
+  "questions": [
+    {
+      "id": "join_style",
+      "header": "JOIN",
+      "text": "Which **JOIN / ON** style should we adopt?",
+      "type": "single",
+      "options": [
+        {
+          "value": "multiline_and_aligned",
+          "label": "A) Multi-line + aligned AND",
+          "description": "```sql\nINNER JOIN dbo.nfIngressos ing\n    ON  ing.opeCodigo  = ot.opeCodigo\n    AND ing.empCodigo  = ot.empCodigo\n    AND ing.sacCodigo  = ot.sacCodigo\n    AND ing.ingDocumento = ot.opetitDocumento\n```",
+          "recommended": true
+        }
+      ]
+    }
+  ]
+}
+```
+
+> **Security**: `<script>`, `<iframe>`, `style`, `onerror`/`onload`/`onclick` handlers and `javascript:` URLs are always stripped by DOMPurify — even inside code blocks (which render as `<pre><code>`).
 
 ## 🛠️ Development
 

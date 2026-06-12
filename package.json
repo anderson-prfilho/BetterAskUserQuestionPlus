@@ -13,6 +13,11 @@
     "dev": "tsx src/index.ts",
     "test": "echo 'No tests yet' && exit 0",
     "test:mcp-body": "node scripts/mcp-body-limit-selftest.mjs",
+    "test:markdown": "node scripts/markdown-render-selftest.mjs",
+    "test:markdown:node": "node scripts/markdown-render-node-test.mjs",
+    "test:markdown:e2e": "node scripts/markdown-render-e2e.mjs",
+    "test:markdown:e2e:v2": "node scripts/markdown-render-e2e-v2.mjs",
+    "test:markdown:all": "node scripts/markdown-render-node-test.mjs && node scripts/markdown-render-selftest.mjs",
     "prepublishOnly": "npm run build"
   },
   "keywords": [
@@ -35,8 +40,10 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.0.1",
+    "dompurify": "^3.4.5",
     "dotenv": "^17.2.3",
     "express": "^4.21.1",
+    "marked": "^18.0.4",
     "open": "^10.1.0",
     "uuid": "^11.0.3",
     "ws": "^8.18.0",
@@ -47,6 +54,7 @@
     "@types/node": "^22.9.0",
     "@types/uuid": "^10.0.0",
     "@types/ws": "^8.5.12",
+    "jsdom": "^29.1.1",
     "tsx": "^4.19.2",
     "typescript": "^5.6.3"
   }

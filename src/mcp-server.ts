@@ -4,6 +4,7 @@ import type { Request, Response } from "express";
 import { v4 as uuidv4 } from "uuid";
 import { z } from "zod";
 import { WebSocketService } from "./ws-service.js";
+import { logger } from "./logger.js";
 
 /** Remove BOM, C0 controls, Unicode line/paragraph separators; cap length (ETL / SQL longos). */
 function sanitizeToolString(s: unknown, maxLen: number): string {
@@ -132,11 +133,42 @@ export class MCPServerService {
         },
       },
       async ({ questions }) => {
-        console.error("[MCP] Tool invoked: ask_user_question_plus");
+        const tStart = Date.now();
+        const meta = Array.isArray(questions)
+          ? questions.map((q: any) => ({
+              id: typeof q?.id === "string" ? q.id.slice(0, 80) : null,
+              header:
+                typeof q?.header === "string" ? q.header.slice(0, 24) : null,
+              type: typeof q?.type === "string" ? q.type : null,
+              text:
+                typeof q?.text === "string"
+                  ? q.text.length > 280
+                    ? q.text.slice(0, 280) + "…"
+                    : q.text
+                  : null,
+              options: Array.isArray(q?.options)
+                ? q.options.map((o: any) => ({
+                    value:
+                      typeof o?.value === "string" ? o.value.slice(0, 80) : null,
+                    label:
+                      typeof o?.label === "string"
+                        ? o.label.length > 120
+                          ? o.label.slice(0, 120) + "…"
+                          : o.label
+                        : null,
+                    recommended: o?.recommended === true ? true : undefined,
+                  }))
+                : [],
+            }))
+          : [];
+        logger.info("MCP", "Tool invoked: ask_user_question_plus", {
+          count: Array.isArray(questions) ? questions.length : null,
+          questions: meta,
+        });
 
         if (!questions || !Array.isArray(questions) || questions.length === 0) {
           const error = "Questions list cannot be empty";
-          console.error("[MCP] Validation error:", error);
+          logger.warn("MCP", `Validation error: ${error}`);
           return {
             content: [{ type: "text", text: `Error: ${error}` }],
             isError: true,
@@ -145,7 +177,7 @@ export class MCPServerService {
 
         if (questions.length > 20) {
           const error = "Questions list cannot exceed 20 items";
-          console.error("[MCP] Validation error:", error);
+          logger.warn("MCP", `Validation error: ${error}`);
           return {
             content: [{ type: "text", text: `Error: ${error}` }],
             isError: true,
@@ -153,7 +185,7 @@ export class MCPServerService {
         }
 
         const sessionId = uuidv4();
-        console.error("[MCP] Session created:", sessionId);
+        logger.info("MCP", "Session created", { sessionId });
 
         const safeQuestions = sanitizeQuestionsPayload(questions as any[]);
 
@@ -164,7 +196,10 @@ export class MCPServerService {
               .catch(reject);
           });
 
-          console.error("[MCP] User answer received:", sessionId);
+          logger.info("MCP", "User answer received", {
+            sessionId,
+            durMs: Date.now() - tStart,
+          });
 
           return {
             content: [
@@ -175,7 +210,11 @@ export class MCPServerService {
             ],
           };
         } catch (error: any) {
-          console.error("[MCP] Session failed:", sessionId, error.message);
+          logger.warn("MCP", "Session failed", {
+            sessionId,
+            durMs: Date.now() - tStart,
+            message: error?.message ?? String(error),
+          });
 
           const errorMessage = error.message || "Unknown error occurred";
 
@@ -206,12 +245,12 @@ export class MCPServerService {
       await transport.handleRequest(req, res, req.body);
 
       res.on("close", () => {
-        console.error("[MCP] Request closed");
+        logger.debug("MCP", "Request closed");
         transport.close();
         server.close();
       });
     } catch (error) {
-      console.error("[MCP] Request handling error:", error);
+      logger.error("MCP", "Request handling error", error);
 
       if (!res.headersSent) {
         res.status(500).json({
